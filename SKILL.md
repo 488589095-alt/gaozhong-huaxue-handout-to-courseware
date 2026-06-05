@@ -82,6 +82,7 @@ T7 内容框克隆后必删 Text 0/1 + Image 1..14（数学示例残留），详
 | 段落文本重复一遍 | docx mc:AlternateContent 的 Choice+Fallback 都被遍历 | 提取前 strip mc:Fallback（脚本已内置） |
 | 分数公式丢失（"Ω＝＝0"） | Word EQ 域（eq \f(a,b)）不在 w:t 里 | 提取器解析域代码转 "(a)/(b)"（第7讲修，已内置） |
 | 标签-值表（如甲烷结构表）首行是合并大标题 | 表首行单格，与表头语义不符 | content 页传 header:null + bold_cols 标签列加粗 |
+| 标杆风版文本与花纹边框重叠 | 标杆版式四边有≈0.4~0.55in装饰边框，文本框坐标≠实际起笔位 | 版心实测收缩（bench BX/BY）；选项竖排；图首行悬挂缩进 |
 | WMF公式显示成小横杠/锯齿 | LibreOffice 把 WMF 渲成整页 A4 且仅 96dpi | PDF 中转 400dpi 栅格化 + autocrop（脚本已内置） |
 | 行内"A．"折成两行 | 行内小文本框宽度估算偏紧，LibreOffice 硬折行 | chunk 框宽 +0.3in（不可见框，加宽无副作用） |
 | 分隔页长标题换行 | 模板 Text 0 框宽仅 4.39in | 字号按 4.3in 框宽反算 |
