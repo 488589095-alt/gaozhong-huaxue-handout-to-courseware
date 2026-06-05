@@ -280,7 +280,9 @@ def flow_line(slide, ctx, line, x0, y0, maxw, size, bold, color,
             put_runs(p, runs, size, bold, color)
         return h + 0.02
 
-    # 含图：原子流（run片段+图片）逐行排，图文垂直居中
+    # 含图：原子流（run片段+图片）逐行排，图文垂直居中。
+    # 行首是图片时，换行的续行做「悬挂缩进」（缩到图末尾之后），
+    # 避免长说明文字回到 x0 与下一行的图视觉串行（标杆排版习惯）
     atoms = []
     for k, v in segs:
         if k == "img":
@@ -288,17 +290,24 @@ def flow_line(slide, ctx, line, x0, y0, maxw, size, bold, color,
             atoms.append(("img", path, w, h))
         else:
             atoms += [("run", t, m) for t, m in parse_marks(v)]
+    hang = (atoms[0][2] + 0.06
+            if atoms and atoms[0][0] == "img"
+            and any(a[0] == "run" for a in atoms[1:]) else 0.0)
+    if hang > maxw * 0.6:
+        hang = 0.0
     rows, cur, curw = [], [], 0.0
+    cap = maxw
     for a in atoms:
         if a[0] == "img":
-            if cur and curw + a[2] > maxw:
+            if cur and curw + a[2] > cap:
                 rows.append((cur, curw)); cur, curw = [], 0.0
+                cap = maxw - hang
             cur.append(a); curw += a[2] + 0.06
         else:
             _, t, m = a
             while t:
                 s = size * (0.66 if m != "n" else 1.0)
-                rest, fit, acc = maxw - curw, 0, 0.0
+                rest, fit, acc = cap - curw, 0, 0.0
                 for c in t:
                     cw_ = _char_w(c) * s / 72.0
                     if acc + cw_ > rest:
@@ -307,6 +316,7 @@ def flow_line(slide, ctx, line, x0, y0, maxw, size, bold, color,
                 if fit == 0:
                     if cur:
                         rows.append((cur, curw)); cur, curw = [], 0.0
+                        cap = maxw - hang
                         continue
                     fit, acc = 1, _char_w(t[0]) * s / 72.0
                 cur.append(("run", t[:fit], m)); curw += acc
@@ -315,11 +325,12 @@ def flow_line(slide, ctx, line, x0, y0, maxw, size, bold, color,
         rows.append((cur, curw))
 
     total_h = 0.0
-    for row, roww in rows:
+    for ri, (row, roww) in enumerate(rows):
         imgs_h = [a[3] for a in row if a[0] == "img"]
         rh = max(lh, (max(imgs_h) + 0.06) if imgs_h else 0)
         if render:
-            x = x0 + ((maxw - roww) / 2 if center else 0)
+            x = x0 + (hang if ri else 0.0) + \
+                ((maxw - (hang if ri else 0.0) - roww) / 2 if center else 0)
             group = []
 
             def _flush(x_):

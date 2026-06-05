@@ -33,7 +33,9 @@ from build_pptx import (clone_slide, strip_embedded_fonts, Ctx, flow_line,
                         _cell_rows, _atoms_wh, style_for, INK, BLUE)
 
 # ── 标杆版心 / 配色（对标杆实测）──
-BX0, BX1, BY0, BY1 = 0.38, 9.62, 0.47, 7.05
+# 标杆版式四边有花纹边框（上≈0.4 含左上黄标签 / 右≈0.55 带装饰 / 下≈0.5），
+# 版心必须收缩在边框内，否则文本与边框重叠
+BX0, BX1, BY0, BY1 = 0.45, 9.30, 0.62, 6.85
 BW = BX1 - BX0
 HEAD_FILL = "F2F2F2"      # 表头浅灰（标杆表格为素色）
 TBL_BORDER = "7F7F7F"
@@ -91,30 +93,55 @@ def r_divider_bench(prs, name):
     return s
 
 
+def _expand_tabs(lines):
+    """标杆排版：选项/并排项逐行竖排，不用讲义的 \t 双栏"""
+    out = []
+    for ln in lines:
+        out += [c.strip() for c in ln.split("\t") if c.strip()] if "\t" in ln \
+            else [ln]
+    return out
+
+
+def _indent_for(line):
+    """标杆层级缩进：一级标题顶格，数字小节小缩进，①/正文再缩进"""
+    t = line.lstrip()
+    if re.match(r'^[一二三四五六七八九十]+、', t):
+        return 0.0
+    if re.match(r'^(\d+、|（\d+）|\(\d+\)|Tips|【)', t):
+        return 0.22
+    if re.match(r'^[①②③④⑤⑥⑦⑧⑨⑩<]', t):
+        return 0.44
+    return 0.44
+
+
 def r_rich_bench(prs, ctx, page, specs):
     """knowledge（黑）/ example（蓝）：标杆素页 + 富文本流（自动分页/缩号）"""
-    kind, title, lines = page["kind"], page["title"], page["lines"]
+    kind, title = page["kind"], page["title"]
+    lines = _expand_tabs(page["lines"])
     label = page.get("label")
 
     if kind == "example":
+        GAP = 0.16                          # 标杆例题行距宽松
         body = [(label + "　" if label else "例．") + lines[0]] + lines[1:]
+        inds = [0.0] + [0.15] * (len(body) - 1)
         size = next((sz for sz in (20, 19, 18, 17, 16, 15, 14)
-                     if sum(flow_line(None, ctx, ln, 0, 0, BW, sz, True, BLUE,
-                                      render=False) + 0.12 for ln in body)
+                     if sum(flow_line(None, ctx, ln, 0, 0, BW - ind, sz, True,
+                                      BLUE, render=False) + GAP
+                            for ln, ind in zip(body, inds))
                      <= BY1 - BY0), 14)
         s = blank_clone(prs, BT["example"])
         y = BY0
-        for ln in body:
+        for ln, ind in zip(body, inds):
             st = style_for(ln, "example")
-            y += flow_line(s, ctx, ln, BX0, y, BW, size, st["bold"],
-                           st["color"]) + 0.12
+            y += flow_line(s, ctx, ln, BX0 + ind, y, BW - ind, size,
+                           st["bold"], st["color"]) + GAP
         specs.append((f"{title}·{label}" if label else title, "example"))
         return
 
-    # knowledge：标杆把节标题做正文首行（20号粗黑），超高自动分页
-    size = 20
-    hs = [flow_line(None, ctx, ln, 0, 0, BW, size, True, INK, render=False)
-          + 0.10 for ln in lines]
+    # knowledge：标杆把节标题做正文首行（20号粗黑）+ 层级缩进，超高自动分页
+    size, GAP = 20, 0.13
+    hs = [flow_line(None, ctx, ln, 0, 0, BW - _indent_for(ln), size, True,
+                    INK, render=False) + GAP for ln in lines]
     chunks, cur, acc = [], [], 0.0
     for ln, h in zip(lines, hs):
         if cur and acc + h > (BY1 - BY0 - 0.5):   # 留首行标题位
@@ -130,8 +157,9 @@ def r_rich_bench(prs, ctx, page, specs):
         for ln in body:
             st = style_for(ln, "knowledge")
             only_img = bool(re.fullmatch(r'\s*(\{img:[^}]+\}\s*)+', ln))
-            y += flow_line(s, ctx, ln, BX0, y, BW, size,
-                           True, st["color"], center=only_img) + 0.10
+            ind = 0.0 if ln is body[0] and ln == t else _indent_for(ln)
+            y += flow_line(s, ctx, ln, BX0 + ind, y, BW - ind, size,
+                           True, st["color"], center=only_img) + GAP
         specs.append((t, "knowledge"))
 
 
