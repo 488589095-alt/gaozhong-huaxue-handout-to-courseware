@@ -32,6 +32,7 @@ description: 高中化学「讲义 docx → 课件 PPT」生成 skill（基于�
             克隆源=老师真实课件，结构重排为标杆语法（课前测→封面→Part→getit→…→SEE YOU），
             脚本内 BT 克隆页映射按第7讲标定，换讲次标杆需重测
 ④ 自检   完整性（逐pic读blob双0）+ LibreOffice 转PDF缩略网格逐页视觉扫
+         + 标杆风版必跑 scripts/check_overlap_bench.py（版心越界/撞徽标检测，必须 0 违规）
          + 逐条核对 references/online-system-issues.md 的"出稿前检查"列
          注意：LibreOffice 预览只看排版/出框；字体最终效果以 WPS 人工打开为准
          （WPS Mac 12.x 实测无 AppleScript 字典、无 headless CLI，无法自动化；

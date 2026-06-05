@@ -32,10 +32,11 @@ from build_pptx import (clone_slide, strip_embedded_fonts, Ctx, flow_line,
                         parse_marks, runs_w, put_runs, _mk_tb,
                         _cell_rows, _atoms_wh, style_for, INK, BLUE)
 
-# ── 标杆版心 / 配色（对标杆实测）──
-# 标杆版式四边有花纹边框（上≈0.4 含左上黄标签 / 右≈0.55 带装饰 / 下≈0.5），
-# 版心必须收缩在边框内，否则文本与边框重叠
-BX0, BX1, BY0, BY1 = 0.45, 9.30, 0.62, 6.85
+# ── 标杆版心 / 配色（对标杆版式 XML 实测）──
+# 版式装饰精确坐标：左上角标徽标 矩形(0.12,0.12,2.34,0.63)+文本框到 y=0.76，
+# 白卡背景图 (0.28,0.28,9.45,6.94)，四边花纹在卡图内侧。
+# 版心必须从徽标底(0.76)以下起笔——标杆自己首行就排在 ~0.76+
+BX0, BX1, BY0, BY1 = 0.45, 9.30, 0.80, 6.85
 BW = BX1 - BX0
 HEAD_FILL = "F2F2F2"      # 表头浅灰（标杆表格为素色）
 TBL_BORDER = "7F7F7F"
@@ -287,12 +288,14 @@ def r_table_bench(prs, ctx, page, specs):
 
 
 def r_image_bench(prs, ctx, page, specs):
+    """整图页（思维导图）：放进版心（徽标下方），不整页铺放"""
     s = blank_clone(prs, BT["mindmap"])
     path, w, h = ctx.img(page["image"])
-    k = min(6.9 / h, 9.3 / w)
+    avail_w, avail_h = BW, BY1 - BY0
+    k = min(avail_h / h, avail_w / w)
     w, h = w * k, h * k
-    s.shapes.add_picture(path, Inches((10 - w) / 2), Inches((7.5 - h) / 2),
-                         Inches(w), Inches(h))
+    s.shapes.add_picture(path, Inches(BX0 + (avail_w - w) / 2),
+                         Inches(BY0 + (avail_h - h) / 2), Inches(w), Inches(h))
     specs.append((page["title"], "image"))
 
 
